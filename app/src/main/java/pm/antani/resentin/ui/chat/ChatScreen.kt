@@ -3944,6 +3944,17 @@ private fun systemEventText(event: FormattedEvent.System, showHostmask: Boolean)
         stringResource(R.string.event_mode, event.sender, event.modes, event.args?.let { " $it" }.orEmpty())
     is FormattedEvent.System.NickChange -> stringResource(R.string.event_nick_change, event.sender, event.newNick)
     is FormattedEvent.System.TopicChanged -> stringResource(R.string.event_topic_changed, event.sender)
+    is FormattedEvent.System.CtcpQuery -> stringResource(
+        R.string.event_ctcp_query,
+        event.verb,
+        event.args.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty(),
+        event.target,
+    )
+    is FormattedEvent.System.CtcpReply -> if (event.args.isBlank()) {
+        stringResource(R.string.event_ctcp_reply_empty, event.verb, event.sender)
+    } else {
+        stringResource(R.string.event_ctcp_reply, event.verb, event.sender, event.args)
+    }
 }
 
 
@@ -3981,7 +3992,7 @@ internal class MessageRenderCache {
         val meta = runCatching {
             AppJson.parseToJsonElement(message.metaJson).jsonObject
         }.getOrDefault(JsonObject(emptyMap()))
-        val formatted = SystemEventFormatter.format(message.kind, message.sender, message.body, meta)
+        val formatted = SystemEventFormatter.format(message.kind, message.sender, message.body, meta, message.channelName)
         entries[message.id] = Entry(fingerprint, formatted)
         return formatted
     }
@@ -4477,7 +4488,17 @@ internal fun BubbleRow(
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    if (!continuesGroup && !formatted.isAction && !isOutgoing) {
+                    if (formatted.noticeTarget != null) {
+                        Text(
+                            text = stringResource(R.string.chat_notice_to, formatted.noticeTarget),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = LocalResentinChatFontFamily.current,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (!continuesGroup && !formatted.isAction && !isOutgoing && formatted.noticeTarget == null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = if (formatted.isNotice) {
@@ -4593,10 +4614,25 @@ private fun IrcLineRow(
     val dccFileHandler = LocalDccFileDownloadHandler.current
     val stripFormatting = LocalStripMircFormatting.current
     val channelClickHandler = LocalIrcChannelLinkHandler.current
+    val noticeTargetLabel = formatted.noticeTarget?.let { stringResource(R.string.chat_notice_to, it) }
     val annotated = remember(
-        message.sender, formatted.text, formatted.isAction, formatted.isNotice, prefix, time, coloredNicklist, lightTheme, dccFileHandler, stripFormatting, channelClickHandler, deferRichContent,
+        message.sender, formatted.text, formatted.isAction, formatted.isNotice, noticeTargetLabel, prefix, time, coloredNicklist, lightTheme, dccFileHandler, stripFormatting, channelClickHandler, deferRichContent,
     ) {
         when {
+            noticeTargetLabel != null -> buildNickLine(
+                "[$time] $noticeTargetLabel ",
+                "",
+                "",
+                "",
+                formatted.text,
+                coloredNicklist,
+                lightTheme,
+                dccFileHandler,
+                stripFormatting,
+                channelClickHandler,
+                renderCache,
+                deferRichContent,
+            )
             formatted.isAction -> buildNickLine("[$time] * ", prefix, message.sender, " ", formatted.text, coloredNicklist, lightTheme, dccFileHandler, stripFormatting, channelClickHandler, renderCache, deferRichContent)
             formatted.isNotice -> buildNickLine("[$time] -", prefix, message.sender, "- ", formatted.text, coloredNicklist, lightTheme, dccFileHandler, stripFormatting, channelClickHandler, renderCache, deferRichContent)
             else -> buildNickLine("[$time] <", prefix, message.sender, "> ", formatted.text, coloredNicklist, lightTheme, dccFileHandler, stripFormatting, channelClickHandler, renderCache, deferRichContent)

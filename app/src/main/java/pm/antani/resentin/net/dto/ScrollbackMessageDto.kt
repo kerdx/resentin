@@ -27,4 +27,5 @@ data class SendMessageDto(
     val body: String,
     /** Optional CTCP relay target for control queries such as /ctcp or /ping. */
     val ctcpTarget: String? = null,
+    val noticeTarget: String? = null,
 )

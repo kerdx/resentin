@@ -18,13 +18,10 @@ interface MessagesApi {
         @Path("slug") slug: String,
         @Path("channel") channel: String,
         @Body body: SendMessageDto,
-    ): Response<ScrollbackMessageDto>
+    ): Response<ResponseBody>
 
-    /** Same POST but without decoding the 201 body — service PRIVMSGs (NickServ,
-     * ChanServ, ...) answer with a bare ack, not a scrollback row, so the typed
-     * [sendMessage] converter blows up on them ("fields [id, network, ...] are
-     * required"). The reply is never echoed into a window anyway (it lands on
-     * $server via the services-sender routing), so there is nothing to record. */
+    /** Service PRIVMSGs answer with a bare ack and are never echoed into a window;
+     * the reply lands on $server via the services-sender routing. */
     @POST("networks/{slug}/channels/{channel}/messages")
     suspend fun sendServiceMessage(
         @Path("slug") slug: String,

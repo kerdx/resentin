@@ -108,6 +108,56 @@ class SystemEventFormatterTest {
     }
 
     @Test
+    fun `outbound ctcp query uses typed metadata instead of raw delimiters`() {
+        val meta = JsonObject(
+            mapOf(
+                "ctcp_verb" to JsonPrimitive("${Char(1)}VERSION"),
+                "ctcp_args" to JsonPrimitive("${Char(1)}"),
+                "ctcp_target" to JsonPrimitive("mario"),
+            ),
+        )
+
+        val result = SystemEventFormatter.format("privmsg", "vjt", "${Char(1)}VERSION${Char(1)}", meta, "#linux")
+
+        assertEquals(FormattedEvent.System.CtcpQuery("vjt", "VERSION", "", "mario"), result)
+    }
+
+    @Test
+    fun `outbound ctcp query falls back to the source channel for old rows`() {
+        val meta = JsonObject(mapOf("ctcp_verb" to JsonPrimitive("PING")))
+
+        val result = SystemEventFormatter.format("privmsg", "vjt", null, meta, "mario")
+
+        assertEquals(FormattedEvent.System.CtcpQuery("vjt", "PING", "", "mario"), result)
+    }
+
+    @Test
+    fun `inbound ctcp reply uses typed metadata`() {
+        val meta = JsonObject(
+            mapOf(
+                "ctcp_verb" to JsonPrimitive("VERSION"),
+                "ctcp_args" to JsonPrimitive("irssi 1.4"),
+            ),
+        )
+
+        val result = SystemEventFormatter.format("notice", "mario", "${Char(1)}VERSION irssi 1.4${Char(1)}", meta)
+
+        assertEquals(FormattedEvent.System.CtcpReply("mario", "VERSION", "irssi 1.4"), result)
+    }
+
+    @Test
+    fun `outbound notice keeps its body and exposes the relay target`() {
+        val meta = JsonObject(mapOf("notice_target" to JsonPrimitive("#linux")))
+
+        val result = SystemEventFormatter.format("notice", "vjt", "hello", meta, "#altra")
+
+        assertEquals(
+            FormattedEvent.Chat("hello", isAction = false, isNotice = true, noticeTarget = "#linux"),
+            result,
+        )
+    }
+
+    @Test
     fun `unknown future kind falls back to a plain chat bubble`() {
         val result = SystemEventFormatter.format("some_future_kind", "vjt", "text", noMeta)
         assertEquals(FormattedEvent.Chat("text", isAction = false, isNotice = false), result)

@@ -188,9 +188,21 @@ class ChatRepository(
         )
     }
 
-    suspend fun sendMessage(networkSlug: String, channelName: String, body: String, ctcpTarget: String? = null): Result<Unit> = runCatching {
+    suspend fun sendMessage(
+        networkSlug: String,
+        channelName: String,
+        body: String,
+        ctcpTarget: String? = null,
+        noticeTarget: String? = null,
+    ): Result<Unit> = runCatching {
+        require(ctcpTarget == null || noticeTarget == null)
         val api = authRepository.api(MessagesApi::class.java)
-        val response = api.sendMessage(networkSlug, channelName, SendMessageDto(body, ctcpTarget))
+        val response = api.sendMessage(
+            networkSlug,
+            channelName,
+            SendMessageDto(body = body, ctcpTarget = ctcpTarget, noticeTarget = noticeTarget),
+        )
+        val responseBody = response.body()?.string()
         if (response.code() == 429) {
             val retryAfterMs = runCatching {
                 AppJson.decodeFromString(RateLimitErrorDto.serializer(), response.errorBody()?.string().orEmpty())
@@ -199,7 +211,7 @@ class ChatRepository(
             throw RateLimitException(retryAfterMs)
         }
         check(response.isSuccessful) { "HTTP ${response.code()}" }
-        response.body()?.let { recordIncoming(it) }
+        decodeSentMessageResponse(response.code(), responseBody)?.let { recordIncoming(it) }
     }
 
     /** Service-targeted variant of [sendMessage] — see

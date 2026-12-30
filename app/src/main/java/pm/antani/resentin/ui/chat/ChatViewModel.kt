@@ -779,6 +779,31 @@ class ChatViewModel(
                 ).getOrThrow()
                 setDraft("")
             }
+            "ctcp" -> {
+                val target = requireNotNull(argument)
+                val verb = args[1].uppercase()
+                val ctcpArgs = args.drop(2).joinToString(" ")
+                if (verb == "ACTION") {
+                    chatRepository.sendMessage(networkSlug, target, ctcpFrame("ACTION", ctcpArgs)).getOrThrow()
+                } else {
+                    chatRepository.sendMessage(
+                        networkSlug,
+                        channelName,
+                        ctcpFrame(verb, ctcpArgs),
+                        ctcpTarget = target,
+                    ).getOrThrow()
+                }
+                setDraft("")
+            }
+            "ping" -> {
+                chatRepository.sendMessage(
+                    networkSlug,
+                    channelName,
+                    ctcpFrame("PING", System.currentTimeMillis().toString()),
+                    ctcpTarget = requireNotNull(argument),
+                ).getOrThrow()
+                setDraft("")
+            }
             "join" -> {
                 channelReady.await()
                 networksRepository.joinChannel(networkSlug, requireNotNull(argument), args.getOrNull(1)).getOrThrow()
@@ -835,6 +860,15 @@ class ChatViewModel(
                 if (!isServiceNick(target)) {
                     _commandEffects.emit(ChatCommandEffect.OpenChannel(target))
                 }
+            }
+            "notice" -> {
+                chatRepository.sendMessage(
+                    networkSlug,
+                    channelName,
+                    args.drop(1).joinToString(" "),
+                    noticeTarget = requireNotNull(argument),
+                ).getOrThrow()
+                setDraft("")
             }
             "query" -> {
                 contactPrivately(requireNotNull(argument))

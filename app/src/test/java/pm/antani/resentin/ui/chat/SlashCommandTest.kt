@@ -41,7 +41,7 @@ class SlashCommandTest {
         assertEquals(slashCommandCatalog.size, suggestSlashCommands("/").size)
         assertTrue(suggestSlashCommands("/whois ").isEmpty())
         assertTrue(suggestSlashCommands("hello /").isEmpty())
-        assertEquals(listOf("notify"), suggestSlashCommands("/not").map { it.name })
+        assertEquals(listOf("notice", "notify"), suggestSlashCommands("/not").map { it.name })
     }
 
     @Test
@@ -61,6 +61,24 @@ class SlashCommandTest {
     @Test
     fun formatsMeAsCtcpActionBody() {
         assertEquals("\u0001ACTION waves hello\u0001", ctcpActionBody("waves hello"))
+    }
+
+    @Test
+    fun parsesRelayCommandsAndRequiresTheirArguments() {
+        assertParsed("/notice #linux hello world", "notice", listOf("#linux", "hello", "world"))
+        assertParsed("/ctcp mario version", "ctcp", listOf("mario", "version"))
+        assertParsed("/ctcp mario clientinfo sed full", "ctcp", listOf("mario", "clientinfo", "sed", "full"))
+        assertParsed("/ping mario", "ping", listOf("mario"))
+
+        assertTrue(parseSlashCommand("/notice mario") is SlashCommandParseResult.Invalid)
+        assertTrue(parseSlashCommand("/ctcp mario") is SlashCommandParseResult.Invalid)
+        assertTrue(parseSlashCommand("/ping") is SlashCommandParseResult.Invalid)
+    }
+
+    @Test
+    fun formatsCtcpFramesWithoutATrailingSpaceForEmptyArguments() {
+        assertEquals("\u0001VERSION\u0001", ctcpFrame("VERSION", ""))
+        assertEquals("\u0001CLIENTINFO sed full\u0001", ctcpFrame("CLIENTINFO", "sed full"))
     }
 
     @Test
