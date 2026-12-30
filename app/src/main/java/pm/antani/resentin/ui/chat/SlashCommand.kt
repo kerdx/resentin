@@ -4,7 +4,7 @@ import pm.antani.resentin.R
 
 enum class SlashArgumentKind { NONE, TEXT, CHANNEL, NICK, NICKS, NETWORK, MODES, MASK, COMMAND, ALIAS }
 enum class SlashCommandAvailability { SUPPORTED, RECOGNIZED_UNSUPPORTED }
-enum class SlashCommandHandler { ACTION, JOIN, PART, CYCLE, TOPIC, NICK, MESSAGE, QUERY, WHOIS, WHOWAS, WHO, NAMES, LUSERS, LINKS, SERVER_INFO, SERVER_VERSION, SERVER_MOTD, SERVER_ADMIN, RECOVER, PRIVILEGE, KICK, KICKBAN, BAN, UNBAN, BANLIST, INVITE, USER_MODE, CHANNEL_MODE, SERVICE, AWAY, NOTIFY, HILIGHT, IGNORE, UNIGNORE, ALIAS, UNALIAS, CREDITS, CONNECT, DISCONNECT, RECONNECT, QUIT }
+enum class SlashCommandHandler { ACTION, NOTICE, CTCP, PING, JOIN, PART, CYCLE, TOPIC, NICK, MESSAGE, QUERY, WHOIS, WHOWAS, WHO, NAMES, LUSERS, LINKS, SERVER_INFO, SERVER_VERSION, SERVER_MOTD, SERVER_ADMIN, RECOVER, PRIVILEGE, KICK, KICKBAN, BAN, UNBAN, BANLIST, INVITE, USER_MODE, CHANNEL_MODE, SERVICE, AWAY, NOTIFY, HILIGHT, IGNORE, UNIGNORE, ALIAS, UNALIAS, CREDITS, CONNECT, DISCONNECT, RECONNECT, QUIT }
 
 data class SlashCommandSpec(
     val name: String,
@@ -29,6 +29,9 @@ sealed interface SlashCommandParseResult {
 /** IRC CTCP ACTION envelope used by /me. */
 internal fun ctcpActionBody(text: String): String = "\u0001ACTION $text\u0001"
 
+internal fun ctcpFrame(verb: String, args: String): String =
+    if (args.isEmpty()) "\u0001$verb\u0001" else "\u0001$verb $args\u0001"
+
 private fun supported(
     name: String,
     syntaxRes: Int,
@@ -51,12 +54,15 @@ private fun unsupported(
 
 val slashCommandCatalog: List<SlashCommandSpec> = listOf(
     supported("me", R.string.chat_slash_syntax_me, R.string.chat_slash_description_me, argumentKind = SlashArgumentKind.TEXT, minArguments = 1, handler = SlashCommandHandler.ACTION),
+    supported("ctcp", R.string.chat_slash_syntax_ctcp, R.string.chat_slash_description_ctcp, argumentKind = SlashArgumentKind.NICK, minArguments = 2, handler = SlashCommandHandler.CTCP),
+    supported("ping", R.string.chat_slash_syntax_ping, R.string.chat_slash_description_ping, argumentKind = SlashArgumentKind.NICK, minArguments = 1, handler = SlashCommandHandler.PING),
     supported("join", R.string.chat_slash_syntax_join, R.string.chat_slash_description_join, argumentKind = SlashArgumentKind.CHANNEL, minArguments = 1, handler = SlashCommandHandler.JOIN),
     supported("part", R.string.chat_slash_syntax_part, R.string.chat_slash_description_part, argumentKind = SlashArgumentKind.CHANNEL, handler = SlashCommandHandler.PART),
     supported("cycle", R.string.chat_slash_syntax_cycle, R.string.chat_slash_description_cycle, argumentKind = SlashArgumentKind.CHANNEL, handler = SlashCommandHandler.CYCLE),
     supported("topic", R.string.chat_slash_syntax_topic, R.string.chat_slash_description_topic, argumentKind = SlashArgumentKind.TEXT, minArguments = 1, handler = SlashCommandHandler.TOPIC),
     supported("nick", R.string.chat_slash_syntax_nick, R.string.chat_slash_description_nick, argumentKind = SlashArgumentKind.NICK, minArguments = 1, handler = SlashCommandHandler.NICK),
     supported("msg", R.string.chat_slash_syntax_msg, R.string.chat_slash_description_msg, argumentKind = SlashArgumentKind.NICK, minArguments = 2, handler = SlashCommandHandler.MESSAGE),
+    supported("notice", R.string.chat_slash_syntax_notice, R.string.chat_slash_description_notice, argumentKind = SlashArgumentKind.NICK, minArguments = 2, handler = SlashCommandHandler.NOTICE),
     supported("query", R.string.chat_slash_syntax_query, R.string.chat_slash_description_query, aliases = setOf("q"), argumentKind = SlashArgumentKind.NICK, minArguments = 1, handler = SlashCommandHandler.QUERY),
     supported("whois", R.string.chat_slash_syntax_whois, R.string.chat_slash_description_whois, argumentKind = SlashArgumentKind.NICK, minArguments = 1, handler = SlashCommandHandler.WHOIS),
     supported("whowas", R.string.chat_slash_syntax_whowas, R.string.chat_slash_description_whowas, argumentKind = SlashArgumentKind.NICK, minArguments = 1, handler = SlashCommandHandler.WHOWAS),

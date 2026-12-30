@@ -13,7 +13,12 @@ private val CTCP_MARKER = Char(1)
  * data rather than a pre-formatted string — the actual template text lives in
  * `strings.xml` via `stringResource()` in the UI layer, so this stays localizable. */
 sealed interface FormattedEvent {
-    data class Chat(val text: String, val isAction: Boolean, val isNotice: Boolean) : FormattedEvent
+    data class Chat(
+        val text: String,
+        val isAction: Boolean,
+        val isNotice: Boolean,
+        val noticeTarget: String? = null,
+    ) : FormattedEvent
 
     sealed interface System : FormattedEvent {
         val sender: String
@@ -25,6 +30,8 @@ sealed interface FormattedEvent {
         data class Mode(override val sender: String, val modes: String, val args: String?) : System
         data class NickChange(override val sender: String, val newNick: String) : System
         data class TopicChanged(override val sender: String) : System
+        data class CtcpQuery(override val sender: String, val verb: String, val args: String, val target: String) : System
+        data class CtcpReply(override val sender: String, val verb: String, val args: String) : System
     }
 }
 
@@ -36,7 +43,7 @@ sealed interface FormattedEvent {
  */
 object SystemEventFormatter {
 
-    fun format(kind: String, sender: String, body: String?, meta: JsonObject): FormattedEvent = when (kind) {
+    fun format(kind: String, sender: String, body: String?, meta: JsonObject, channel: String? = null): FormattedEvent = when (kind) {
         "join" -> FormattedEvent.System.Join(sender, userHost(meta))
         "part" -> FormattedEvent.System.Part(sender, body?.takeIf { it.isNotBlank() }, userHost(meta))
         "quit" -> FormattedEvent.System.Quit(sender, body?.takeIf { it.isNotBlank() }, userHost(meta))
@@ -55,11 +62,34 @@ object SystemEventFormatter {
         "nick_change" -> FormattedEvent.System.NickChange(sender, meta.stringOrNull("new_nick") ?: "?")
         "topic" -> FormattedEvent.System.TopicChanged(sender)
         "action" -> FormattedEvent.Chat(stripAction(body), isAction = true, isNotice = false)
-        "notice" -> FormattedEvent.Chat(body.orEmpty(), isAction = false, isNotice = true)
+        "privmsg" -> meta.stringOrNull("ctcp_verb")?.let { verb ->
+            FormattedEvent.System.CtcpQuery(
+                sender,
+                verb.withoutCtcpDelimiters(),
+                meta.stringOrNull("ctcp_args").orEmpty().withoutCtcpDelimiters(),
+                meta.stringOrNull("ctcp_target") ?: channel ?: "?",
+            )
+        } ?: FormattedEvent.Chat(body.orEmpty(), isAction = false, isNotice = false)
+        "notice" -> when {
+            meta.stringOrNull("notice_target") != null -> FormattedEvent.Chat(
+                body.orEmpty(),
+                isAction = false,
+                isNotice = true,
+                noticeTarget = meta.stringOrNull("notice_target"),
+            )
+            meta.stringOrNull("ctcp_verb") != null -> FormattedEvent.System.CtcpReply(
+                sender,
+                meta.stringOrNull("ctcp_verb").orEmpty().withoutCtcpDelimiters(),
+                meta.stringOrNull("ctcp_args").orEmpty().withoutCtcpDelimiters(),
+            )
+            else -> FormattedEvent.Chat(body.orEmpty(), isAction = false, isNotice = true)
+        }
         else -> FormattedEvent.Chat(body.orEmpty(), isAction = false, isNotice = false)
     }
 
     private fun JsonObject.stringOrNull(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+
+    private fun String.withoutCtcpDelimiters(): String = replace(CTCP_MARKER.toString(), "")
 
     /** `sender_user`/`sender_host` ride together or not at all (see
      * `Grappa.Scrollback.Meta`'s per-kind doc) — only join/part/quit ever carry them. */

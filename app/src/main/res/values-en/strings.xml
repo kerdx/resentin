@@ -362,6 +362,10 @@
     <string name="event_mode">%1$s set mode %2$s%3$s</string>
     <string name="event_nick_change">%1$s is now known as %2$s</string>
     <string name="event_topic_changed">%1$s changed the topic</string>
+    <string name="event_ctcp_query">→ CTCP %1$s%2$s to %3$s</string>
+    <string name="event_ctcp_reply">← CTCP %1$s reply from %2$s: %3$s</string>
+    <string name="event_ctcp_reply_empty">← CTCP %1$s reply from %2$s</string>
+    <string name="chat_notice_to">→ -%1$s-</string>
     <string name="chat_presence_burst_summary">%1$s · %2$s, %3$s</string>
     <string name="chat_presence_burst_expand">Show individual lines</string>
     <string name="chat_presence_burst_collapse">Hide individual lines</string>
@@ -691,6 +695,9 @@
     <string name="chat_slash_syntax_topic">/topic &lt;text&gt;</string>
     <string name="chat_slash_syntax_nick">/nick &lt;new nick&gt;</string>
     <string name="chat_slash_syntax_msg">/msg &lt;nick&gt; &lt;text&gt;</string>
+    <string name="chat_slash_syntax_notice">/notice &lt;nick-or-channel&gt; &lt;text&gt;</string>
+    <string name="chat_slash_syntax_ctcp">/ctcp &lt;nick-or-channel&gt; &lt;verb&gt; [arguments]</string>
+    <string name="chat_slash_syntax_ping">/ping &lt;nick&gt;</string>
     <string name="chat_slash_syntax_whowas">/whowas &lt;nick&gt;</string>
     <string name="chat_slash_syntax_who">/who &lt;#channel-or-mask&gt;</string>
     <string name="chat_slash_syntax_names">/names &lt;#channel&gt;</string>
@@ -726,6 +733,9 @@
     <string name="chat_slash_description_topic">Set the channel topic</string>
     <string name="chat_slash_description_nick">Change nickname</string>
     <string name="chat_slash_description_msg">Send a private message</string>
+    <string name="chat_slash_description_notice">Send a notice without opening a query</string>
+    <string name="chat_slash_description_ctcp">Send a CTCP query</string>
+    <string name="chat_slash_description_ping">Send a CTCP PING to a nickname</string>
     <string name="chat_slash_description_whowas">Show historical information for a nickname</string>
     <string name="chat_slash_description_who">Search server users</string>
     <string name="chat_slash_description_names">Request the nickname list</string>
